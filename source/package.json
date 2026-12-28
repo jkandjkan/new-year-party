@@ -1,0 +1,1 @@
+{ "name": "sinnyeon-games", "private": true, "version": "1.0.0", "scripts": { "build": "node build.js", "test": "node unit.js" }, "devDependencies": { "aedes": "*", "ws": "*", "playwright": "*" } }

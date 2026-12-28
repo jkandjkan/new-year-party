@@ -1,0 +1,31 @@
+const B=require('./broker'),{make}=require('./build'),{chromium}=require('playwright'),a=require('assert'),http=require('http'),fs=require('fs');
+(async()=>{const t0=Date.now();await B.start(9501);const o=make(['ws://127.0.0.1:9501/mqtt']);fs.writeFileSync('/tmp/h5.html',o.host);http.createServer((q,s)=>{s.setHeader('content-type','text/html;charset=utf-8');s.end(o.phone)}).listen(9510);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader']});const errs=[];
+const pg=async(w,h,u)=>{const c=await b.newContext({viewport:{width:w,height:h}});c.setDefaultTimeout(9000);await c.route(/fonts\.g/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(u);return p};
+const H=await pg(1600,900,'file:///tmp/h5.html');await H.fill('#pin','0108');await H.click('.go');await H.waitForSelector('text=휴대폰 연결 가능');
+const S=n=>H.screenshot({path:'g_'+n+'.png'}),url='http://localhost:9510/#'+await H.evaluate(()=>roomKey());
+// settings: prices + an audio file + save
+await H.click('[data-a=g]');await H.waitForSelector('fieldset');await S('set');
+await H.fill('[data-p="0"]','270500');await H.fill('[data-p="1"]','70000');
+const wav=Buffer.alloc(44+800);wav.write('RIFF',0);wav.writeUInt32LE(836,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32);wav.writeUInt16LE(8,34);wav.write('data',36);wav.writeUInt32LE(800,40);
+await H.setInputFiles('input[accept="audio/*"] >> nth=0',{name:'a.wav',mimeType:'audio/wav',buffer:wav});await H.waitForSelector('text=음악 파일 있음');a.equal(await H.inputValue('[data-p="0"]'),'270500');
+await H.click('[data-d=gsave]');await H.waitForSelector('text=설정을 저장');
+const N=['기획의 신','떡상가즈아','존버는 승리한다','나락방지위원회','용감한 상품팀','야근요정'];
+const ph=await Promise.all(N.map(async n=>{const p=await pg(390,780,url);await p.fill('#nm',n);await p.click('.go');await p.waitForSelector('text=접속 완료!');return p}));
+const next=()=>H.click('footer .go'),PS=(i,n)=>ph[i].screenshot({path:'p_'+n+'.png'});
+await H.waitForSelector('text=현재 6팀');await next();await H.waitForSelector('.names');await next();await H.click('[data-a=g1start]');
+const begin=async(n)=>{await H.waitForSelector('.theme');await Promise.all(ph.map(p=>p.click('text=앞으로 나왔어요')));await H.waitForSelector('text=나온 팀 6 / 6');if(n)await S(n+'0');await next();await H.waitForSelector('.pop');if(n){await H.waitForTimeout(500);await S(n+'1')}await next()};
+const done=async n=>{await H.waitForSelector('.list.res');if(n)await S(n);const w=await H.locator('.res li.w').allInnerTexts();await next();return w.map(x=>x.split('\n')[1])};
+await begin('price');await Promise.all(ph.map(async(p,i)=>{await p.fill('#pr0',(270+i)+',500');await p.fill('#pr1','70,'+i+'00');if(!i)await PS(0,'price');await p.click('.go')}));a.deepEqual(await done('priceR'),['기획의 신']);
+await begin();await H.waitForSelector('.race');await H.waitForTimeout(300);await H.click('.race .go');await H.waitForTimeout(4000);await S('race');const rt=Date.now();await H.click('.rskip');const wn=await done('raceR');a.equal(wn.length,1);console.log('skip ms',Date.now()-rt,wn);
+await begin();const items=await H.evaluate(()=>DEFAULT_G1.rounds[2].items);
+for(let k=0;k<5;k++){await Promise.all(ph.map(async(p,i)=>{await p.waitForSelector('h2:has-text("'+items[k][0]+'")');if(i==0&&!k)await PS(0,'slang');await p.click('.opt:has-text("'+items[k][i<=k?1:2]+'")')}));await H.waitForSelector('.yes');if(k==1)await S('slang');await next()}a.deepEqual(await done(),['기획의 신']);
+await begin();const songs=await H.evaluate(()=>DEFAULT_G1.rounds[3].items);
+for(let k=0;k<5;k++){await H.waitForSelector('text='+(k+1)+'번째 노래');const p=ph[k<3?1:2];await p.waitForSelector('#so');if(!k){await H.click('text=음악 듣기');await ph[4].fill('#so','담배가게');await ph[4].click('.go');await ph[4].waitForSelector('text=땡!');await S('song');await PS(4,'song')}await p.fill('#so',songs[k].title.split('/')[0]);await p.click('.go');await H.waitForSelector('text=팀이 맞혔습니다');await next();if(k<4)await H.waitForSelector('text='+(k+2)+'번째 노래')}
+a.deepEqual(await done(),['떡상가즈아']);
+await begin();await ph[3].click('.round');await H.waitForSelector('text=말할 차례');await H.click('.mk[data-n="4"]');await ph[3].waitForSelector('.round');await ph[3].click('.round');await H.waitForSelector('text=말할 차례');await S('diff');await PS(3,'buzz');await H.click('.mk[data-n="1"]');await H.waitForSelector('text=찾은 곳 2 / 5');await next();a.deepEqual(await done(),['나락방지위원회']);
+await H.click('text=게임 1 설정');await H.fill('fieldset[data-r="5"] [data-f=sec]','4');await H.click('[data-d=gsave]');
+await begin();await H.waitForTimeout(3600);await S('stop');await PS(5,'stop');await ph[5].reload();await ph[5].waitForSelector('.round:not([disabled])');await H.waitForTimeout(1500);await ph[5].click('.round');await ph[5].waitForSelector('text=멈췄습니다');await H.waitForTimeout(1500);await Promise.all(ph.slice(0,5).map(p=>p.click('.round')));a.deepEqual(await done('stopR'),['야근요정']);
+await H.waitForSelector('.fin h2');await S('fin');await ph[0].waitForSelector('text=게임 1 최종');await next();await H.waitForSelector('.hub .mini');await S('hub');
+for(const p of ph)a(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+console.log('game1 e2e ok, errs',errs,(Date.now()-t0)/1000);process.exit()})().catch(e=>{console.error(e);process.exit(1)});

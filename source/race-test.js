@@ -1,0 +1,3 @@
+const fs=require('fs'),{makeRace,raceTeams}=new Function(fs.readFileSync(__dirname+'/race.js','utf8').split('let raceOn')[0]+';return{makeRace,raceTeams}')();
+const first=[],all=[],wins={};for(let g=0;g<120;g++){const n=6,c=3,b=[];for(let k=0;k<c;k++)for(let i=0;i<n;i++)b.push({team:i});const w=makeRace(b,Math.random);let t=0,f=0;while(w.order.length<b.length&&t<240){w.step(1/240);t+=1/240;if(!f&&w.order.length)f=t}first.push(f);all.push(t);const o=raceTeams(w.order,false);wins[o[0]]=(wins[o[0]]||0)+1}
+const q=a=>{a.sort((x,y)=>x-y);return [a[0],a[60],a[119]].map(x=>x.toFixed(1))};console.log('first min/med/max',q(first),'all',q(all),'wins',wins);
